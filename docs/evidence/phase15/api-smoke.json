@@ -1,0 +1,76 @@
+{
+  "utc": "2026-12-09T18:27:03.478Z",
+  "authenticatedChecksRequested": true,
+  "results": [
+    {
+      "name": "health",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "milliseconds": 66
+    },
+    {
+      "name": "readiness",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "milliseconds": 15
+    },
+    {
+      "name": "missing authentication",
+      "expected": 401,
+      "status": 401,
+      "ok": true,
+      "milliseconds": 11
+    },
+    {
+      "name": "invalid login payload",
+      "expected": 400,
+      "status": 400,
+      "ok": true,
+      "milliseconds": 15
+    },
+    {
+      "name": "learner login",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "milliseconds": 264
+    },
+    {
+      "name": "current learner",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "milliseconds": 18
+    },
+    {
+      "name": "course catalog",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "milliseconds": 97
+    },
+    {
+      "name": "own enrollments",
+      "expected": 200,
+      "status": 200,
+      "ok": true,
+      "milliseconds": 58
+    },
+    {
+      "name": "learner staff access denied",
+      "expected": 403,
+      "status": 403,
+      "ok": true,
+      "milliseconds": 13
+    },
+    {
+      "name": "revoke session",
+      "expected": 204,
+      "status": 204,
+      "ok": true,
+      "milliseconds": 32
+    }
+  ]
+}
