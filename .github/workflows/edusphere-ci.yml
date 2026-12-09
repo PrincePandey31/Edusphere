@@ -1,0 +1,90 @@
+name: EduSphere quality gates
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: edusphere-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: postgresql://edusphere:edusphere_dev_password@127.0.0.1:5442/edusphere_db
+      ANALYTICS_INTERNAL_TOKEN: ci-isolated-analytics-token-not-for-deployment
+      AI_ENABLED: 'true'
+      AI_PROVIDER: mock
+      NEXT_PUBLIC_API_URL: /api/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          npm ci
+          python -m pip install -r services/learning-analytics/requirements.lock.txt
+      - name: Build and unit tests
+        run: |
+          npm run db:validate -w apps/backend
+          npm run db:generate -w apps/backend
+          npm run build -w apps/backend
+          npm run test -w apps/backend
+          npm run test -w apps/frontend
+          npm run build -w apps/frontend
+      - name: Python tests and AI evaluations
+        working-directory: services/learning-analytics
+        run: python -m pytest -q
+      - name: Security audit
+        run: npm audit --audit-level=high
+      - name: Start integration dependencies
+        run: |
+          docker compose -f infra/compose.yml up -d --wait
+          cd services/learning-analytics
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8100 > /tmp/edusphere-analytics.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8100/ready && exit 0; sleep 1; done
+          exit 1
+      - name: Isolated integration tests
+        run: bash scripts/phase13/ci-integrations.sh 2>&1 | tee integration-results.txt
+        shell: bash
+      - name: Upload integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-results
+          path: integration-results.txt
+          if-no-files-found: ignore
+      - name: Cleanup
+        if: always()
+        run: docker compose -f infra/compose.yml down -v
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable container environment
+        shell: pwsh
+        run: ./scripts/phase13/init-env.ps1
+      - name: Build images
+        run: docker compose --env-file deploy/.env -f deploy/compose.yml --parallel 1 build
+      - name: Start containers
+        run: docker compose --env-file deploy/.env -f deploy/compose.yml up -d --wait --wait-timeout 240
+      - name: Smoke test
+        shell: pwsh
+        run: ./scripts/phase13/smoke.ps1
+      - name: Container status
+        if: always()
+        run: docker compose --env-file deploy/.env -f deploy/compose.yml ps -a
+      - name: Cleanup disposable environment
+        if: always()
+        run: docker compose --env-file deploy/.env -f deploy/compose.yml down -v

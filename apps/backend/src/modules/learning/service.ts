@@ -94,7 +94,10 @@ export function learningService(db: PrismaClient) {
         const existing = await tx.enrollment.findUnique({ where: { courseId_learnerId: { courseId, learnerId: actor.id } } });
         if (existing?.status === "CANCELLED") throw conflict("Enrollment cancelled");
         if (existing) return existing;
-        return tx.enrollment.create({ data: { courseId, learnerId: actor.id, organizationId: actor.organizationId } });
+        if (await tx.coursePaymentPolicy.findUnique({ where: { courseId } })) throw conflict("Sandbox payment required");
+        const record = await tx.enrollment.create({ data: { courseId, learnerId: actor.id, organizationId: actor.organizationId } });
+        await tx.integrationNotice.create({ data: { enrollmentId: record.id } });
+        return record;
       });
     },
     async list(actor: Actor, page: number) {
