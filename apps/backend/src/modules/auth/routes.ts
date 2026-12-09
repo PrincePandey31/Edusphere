@@ -6,6 +6,7 @@ import { authService, AuthError } from "./service.js";
 import { courseService, CourseAccessError } from "../courses/service.js";
 
 import { registerLearningRoutes } from "../learning/routes.js";
+import { registerAssessmentRoutes } from "../assessments/routes.js";
 
 export function createAuthRouter(db: PrismaClient, secret: string, registrationOrg = "") {
   const router = Router();
@@ -32,6 +33,7 @@ export function createAuthRouter(db: PrismaClient, secret: string, registrationO
   router.post("/courses/:courseId/topics", async (req, res) => { res.status(201).json({ success: true, data: await courses.addTopic(res.locals.actor, req.params.courseId, req.body) }); });
   router.post("/courses/:courseId/topics/:topicId/lessons", async (req, res) => { res.status(201).json({ success: true, data: await courses.addLesson(res.locals.actor, req.params.courseId, req.params.topicId, req.body) }); });
   registerLearningRoutes(router, db);
+  registerAssessmentRoutes(router, db);
   router.use((err: unknown, _req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) => {
     if (err instanceof AuthError || err instanceof CourseAccessError) { res.status(err.status).json({ success: false, message: err.message }); return; }
     if (err instanceof ZodError) { res.status(400).json({ success: false, message: "Invalid request" }); return; }
