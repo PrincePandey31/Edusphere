@@ -64,6 +64,7 @@ model Organization {
 }
 
 model User {
+  sandboxCheckouts SandboxCheckout[]
   authSessions AuthSession[]
   id             String   @id @default(uuid())
   organizationId String
@@ -84,6 +85,8 @@ model User {
 }
 
 model Course {
+  paymentPolicy CoursePaymentPolicy?
+  sandboxCheckouts SandboxCheckout[]
   id             String @id @default(uuid())
   organizationId String
   ownerId        String
@@ -152,6 +155,8 @@ model LessonPrerequisite {
 }
 
 model Enrollment {
+  integrationNotice IntegrationNotice?
+  studyPlanRuns StudyPlanRun[]
   id             String @id @default(uuid())
   organizationId String
   courseId       String
@@ -276,6 +281,7 @@ model RubricCriterion {
 }
 
 model Submission {
+  attachment SubmissionAttachment?
   id           String @id @default(uuid())
   courseId     String
   assignmentId String
@@ -356,4 +362,71 @@ model AiRequest {
   createdAt DateTime @default(now())
   @@index([organizationId, userId, createdAt])
   @@map("ai_requests")
+}
+
+model StudyPlanRun {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  enrollmentId   String
+  requestKey     String
+  minutes        Int
+  state          String   @default("CREATED")
+  proposal       Json?
+  approvedBy     String?
+  decidedAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  enrollment     Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  @@unique([enrollmentId, userId, requestKey], map: "study_plan_request_key")
+  @@index([organizationId, userId, enrollmentId, createdAt], map: "study_plan_scope_idx")
+  @@map("study_plan_runs")
+}
+
+model CoursePaymentPolicy {
+  courseId String @id
+  amountPaise Int
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  @@map("course_payment_policies")
+}
+
+model SandboxCheckout {
+  id String @id @default(uuid())
+  courseId String
+  organizationId String
+  learnerId String
+  requestKey String
+  amountPaise Int
+  state String @default("PENDING")
+  eventId String? @unique
+  createdAt DateTime @default(now())
+  course Course @relation(fields: [organizationId, courseId], references: [organizationId, id], onDelete: Restrict)
+  learner User @relation(fields: [organizationId, learnerId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([courseId, learnerId])
+  @@index([organizationId, learnerId])
+  @@map("sandbox_checkouts")
+}
+
+model IntegrationNotice {
+  id String @id @default(uuid())
+  enrollmentId String @unique
+  state String @default("PENDING")
+  createdAt DateTime @default(now())
+  sentAt DateTime?
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  @@index([state, createdAt])
+  @@map("integration_notices")
+}
+
+model SubmissionAttachment {
+  id String @id @default(uuid())
+  submissionId String @unique
+  filename String
+  mime String
+  sha256 String
+  content Bytes
+  createdAt DateTime @default(now())
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  @@map("submission_attachments")
 }
