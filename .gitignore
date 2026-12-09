@@ -18,3 +18,5 @@ playwright-report/
 test-results/
 .vscode/
 .DS_Store
+
+apps/backend/src/generated/prisma/
