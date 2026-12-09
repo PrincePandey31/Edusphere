@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PrismaClient } from "../../generated/prisma/client.js";
+import type { PrismaClient, Prisma } from "../../generated/prisma/client.js";
 
 const courseInput = z.object({
   title: z.string().trim().min(3).max(160),
@@ -27,8 +27,8 @@ export class CourseAccessError extends Error {
 type Actor = { id: string; organizationId: string };
 
 export function courseService(db: PrismaClient) {
-  async function author(actor: Actor) {
-    const user = await db.user.findFirst({
+  async function author(actor: Actor, tx: Prisma.TransactionClient = db) {
+    const user = await tx.user.findFirst({
       where: { id: actor.id, organizationId: actor.organizationId, active: true }
     });
     if (!user || !["ADMIN", "AUTHOR", "INSTRUCTOR"].includes(user.role)) {
@@ -37,9 +37,10 @@ export function courseService(db: PrismaClient) {
     return user;
   }
 
-  async function ownedDraft(actor: Actor, courseId: string) {
-    const user = await author(actor);
-    const course = await db.course.findFirst({
+  async function ownedDraft(actor: Actor, courseId: string, tx: Prisma.TransactionClient) {
+    const user = await author(actor, tx);
+    await tx.$queryRaw`SELECT id FROM courses WHERE id = ${courseId} AND "organizationId" = ${actor.organizationId} FOR UPDATE`;
+    const course = await tx.course.findFirst({
       where: {
         id: courseId,
         organizationId: user.organizationId,
@@ -60,16 +61,18 @@ export function courseService(db: PrismaClient) {
       }});
     },
     async addTopic(actor: Actor, courseId: string, input: unknown) {
-      const course = await ownedDraft(actor, courseId);
-      return db.topic.create({ data: { ...topicInput.parse(input), courseId: course.id } });
+      return db.$transaction(async tx => {
+        const course = await ownedDraft(actor, courseId, tx);
+        return tx.topic.create({ data: { ...topicInput.parse(input), courseId: course.id } });
+      });
     },
     async addLesson(actor: Actor, courseId: string, topicId: string, input: unknown) {
-      const course = await ownedDraft(actor, courseId);
-      const topic = await db.topic.findFirst({ where: { id: topicId, courseId: course.id } });
-      if (!topic) throw new CourseAccessError(404, "Topic not found");
-      return db.lesson.create({ data: {
-        ...lessonInput.parse(input), courseId: course.id, topicId: topic.id
-      }});
+      return db.$transaction(async tx => {
+        const course = await ownedDraft(actor, courseId, tx);
+        const topic = await tx.topic.findFirst({ where: { id: topicId, courseId: course.id } });
+        if (!topic) throw new CourseAccessError(404, "Topic not found");
+        return tx.lesson.create({ data: { ...lessonInput.parse(input), courseId: course.id, topicId: topic.id } });
+      });
     },
     async listCatalog(organizationId: string, page = 1) {
       const currentPage = z.number().int().min(1).max(10000).parse(page);
