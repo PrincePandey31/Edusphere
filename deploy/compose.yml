@@ -1,0 +1,145 @@
+name: edusphere-container
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: '5100'
+  FRONTEND_URL: ${PUBLIC_ORIGIN:-http://localhost:8085}
+  DATABASE_URL: postgresql://edusphere:${POSTGRES_PASSWORD:?generate deploy/.env}@postgres:5432/edusphere_db
+  REDIS_URL: redis://redis:6379
+  ANALYTICS_SERVICE_URL: http://analytics:8100
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?generate deploy/.env}
+  OPEN_REGISTRATION_ORG: ''
+  ANALYTICS_INTERNAL_TOKEN: ${ANALYTICS_INTERNAL_TOKEN:?generate deploy/.env}
+  AI_ENABLED: ${AI_ENABLED:-true}
+  AI_PROVIDER: ${AI_PROVIDER:-mock}
+  AGENT_ENABLED: ${AGENT_ENABLED:-true}
+  SANDBOX_PAYMENTS_ENABLED: ${SANDBOX_PAYMENTS_ENABLED:-false}
+  SANDBOX_PAYMENT_SECRET: ${SANDBOX_PAYMENT_SECRET:?generate deploy/.env}
+  MOCK_EMAIL_FAIL: ${MOCK_EMAIL_FAIL:-false}
+x-api-image: &api-image
+  image: edusphere-api:local
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile.backend
+x-app: &app
+  restart: unless-stopped
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  stop_grace_period: 20s
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: edusphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate deploy/.env}
+      POSTGRES_DB: edusphere_db
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U edusphere -d edusphere_db']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 768m
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, 'yes']
+    networks: [data]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+  migrate:
+    <<: *api-image
+    environment: *api-env
+    command: [npm, run, db:deploy]
+    networks: [data]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: 'no'
+    user: node
+    mem_limit: 768m
+  analytics:
+    <<: *app
+    image: edusphere-analytics:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.analytics
+    environment:
+      ANALYTICS_INTERNAL_TOKEN: ${ANALYTICS_INTERNAL_TOKEN:?generate deploy/.env}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+    networks: [processing]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+  api:
+    <<: [*api-image, *app]
+    environment: *api-env
+    networks: [data, edge, processing]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5100/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 768m
+  worker:
+    <<: [*api-image, *app]
+    environment: *api-env
+    command: [node, dist/modules/integrations/worker.js]
+    networks: [data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    mem_limit: 512m
+  frontend:
+    <<: *app
+    image: edusphere-frontend:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    networks: [edge]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+  gateway:
+    <<: *app
+    image: nginx:alpine
+    user: '101:101'
+    entrypoint: [nginx, -g, 'daemon off;']
+    ports: ['127.0.0.1:${GATEWAY_PORT:-8085}:8080']
+    volumes: ['./nginx.conf:/etc/nginx/nginx.conf:ro']
+    networks: [edge]
+    depends_on:
+      api: {condition: service_healthy}
+      frontend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:8080/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 128m
+networks:
+  data: {internal: true}
+  edge: {}
+  processing: {}
+volumes:
+  postgres_data: {}
+  redis_data: {}

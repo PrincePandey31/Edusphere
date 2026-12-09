@@ -5,6 +5,8 @@ import type { PrismaClient } from "../../generated/prisma/client.js";
 import { authService, AuthError } from "./service.js";
 import { courseService, CourseAccessError } from "../courses/service.js";
 
+import { registerIntegrationRoutes } from "../integrations/routes.js";
+import { registerAgentRoutes } from "../agent/routes.js";
 import { registerAiRoutes } from "../ai/routes.js";
 import { registerPortalRoutes } from "../portal/routes.js";
 import { registerLearningRoutes } from "../learning/routes.js";
@@ -37,6 +39,8 @@ export function createAuthRouter(db: PrismaClient, secret: string, registrationO
   router.post("/courses/:courseId/topics/:topicId/lessons", async (req, res) => { res.status(201).json({ success: true, data: await courses.addLesson(res.locals.actor, req.params.courseId, req.params.topicId, req.body) }); });
   registerPortalRoutes(router, db);
   registerAiRoutes(router, db);
+  registerAgentRoutes(router, db);
+  registerIntegrationRoutes(router, db);
   registerLearningRoutes(router, db);
   registerAssessmentRoutes(router, db);
   registerAnalyticsRoutes(router, db);
