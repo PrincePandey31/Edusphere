@@ -1,0 +1,42 @@
+import { test, expect, type APIRequestContext } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+const api = "http://localhost:5100/api/v1";
+const password = process.env.EDUSPHERE_DEMO_PASSWORD;
+async function post(request: APIRequestContext, path: string, data: object, token?: string) {
+  const response = await request.post(api + path, { data, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  expect(response.ok(), `${path}: HTTP ${response.status()}`).toBe(true);
+  return (await response.json()).data;
+}
+test("learner cannot open locked lesson, then completes first lesson", async ({ page, request }) => {
+  if (!password || process.env.EDUSPHERE_E2E_LOCAL !== "1") throw new Error("Set local demo test opt-in and demo password");
+  const auth = (email: string) => post(request, "/auth/login", { organization: "edusphere-demo", email, password });
+  const admin = (await auth("admin@edusphere.test")).accessToken;
+  const learner = (await auth("learner@edusphere.test")).accessToken;
+  const slug = `phase12-${randomUUID()}`;
+  const title = `Phase12 browser ${slug}`;
+  const course = await post(request, "/courses", { title, slug }, admin);
+  const topic = await post(request, `/courses/${course.id}/topics`, { title: "Basics", position: 1 }, admin);
+  const lesson = (title: string, position: number) => post(request, `/courses/${course.id}/topics/${topic.id}/lessons`, { title, position, required: true, content: "Synthetic lesson content" }, admin);
+  await lesson("First browser lesson", 1);
+  const second = await lesson("Second browser lesson", 2);
+  await post(request, `/courses/${course.id}/publish`, {}, admin);
+  const e = await post(request, `/courses/${course.id}/enroll`, {}, learner);
+  const denied = await request.get(`${api}/enrollments/${e.id}/lessons/${second.id}`, { headers: { Authorization: `Bearer ${learner}` } });
+  expect(denied.status()).toBe(403);
+  await page.goto("/");
+  await page.getByLabel("Organization").fill("edusphere-demo");
+  await page.getByLabel("Email").fill("learner@edusphere.test");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "My learning" }).click();
+  await page.locator("article").filter({ has: page.getByRole("heading", { name: title, exact: true }) }).getByRole("button", { name: "Open course" }).click();
+  const firstRow = page.locator(".lesson-row").filter({ hasText: "First browser lesson" });
+  const secondRow = page.locator(".lesson-row").filter({ hasText: "Second browser lesson" });
+  await expect(secondRow.getByRole("button", { name: "Open" })).toBeDisabled();
+  await firstRow.getByRole("button", { name: "Open" }).click();
+  await page.getByRole("button", { name: "Mark complete" }).click();
+  await expect(page.getByRole("progressbar", { name: "Lesson completion" })).toHaveAttribute("aria-valuenow", "50");
+  await expect(secondRow.getByRole("button", { name: "Open" })).toBeEnabled();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+});
