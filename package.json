@@ -1,0 +1,14 @@
+{
+  "name": "edusphere",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Learning management and assessment platform",
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend",
+    "packages/shared"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}
