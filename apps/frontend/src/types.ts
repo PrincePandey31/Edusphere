@@ -1,0 +1,14 @@
+export type Role = "LEARNER" | "INSTRUCTOR" | "AUTHOR" | "ASSESSOR" | "ADMIN";
+export type User = { id: string; name: string; email: string; role: Role };
+export type Course = { id: string; title: string; description: string; slug: string; status?: string };
+export type Lesson = { id: string; title: string; position: number; required: boolean; unlocked?: boolean; completed?: boolean };
+export type Enrollment = { id: string; courseId: string; status: string; course: Course };
+export type Progress = { percent: number; requiredLessons: number; completedRequired: number; contentComplete: boolean; lessons: Lesson[] };
+export type Criterion = { id: string; label: string; maxPoints: number };
+export type Submission = { id: string; content: string | null; status: string; feedback?: string | null; rubricScores?: { criterionId: string; points: number | string }[] };
+export type Assignment = { id: string; title: string; instructions: string; criteria: Criterion[]; submissions?: Submission[] };
+export type Assessment = { id: string; title: string; versions?: { maxAttempts: number; passPercent: number; deadline: string | null }[] };
+export type Learning = { assessments: Assessment[]; assignments: Assignment[]; contentComplete: boolean; eligible: boolean; passedAssessments: number; requiredAssessments: number; passedAssignments: number; requiredAssignments: number };
+export type Attempt = { id: string; status: string; score: number | string | null; number: number; version: { assessment?: { title: string }; questions?: { id: string; prompt: string; options: Record<string,string>; points: number }[] } };
+export type ManagedCourse = Course & { topics: { id: string; title: string; position: number; lessons: Lesson[] }[]; assignments: Assignment[]; assessments: Assessment[] };
+export type Report = { enrollmentCount: number; completionRate: number; averageProgress: number; averageAssessmentScore: number | null; atRiskCount: number; learners: { enrollmentId: string; progress: number; averageScore: number | null; atRisk: boolean; reasons: string[] }[] };
