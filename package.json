@@ -10,5 +10,11 @@
   ],
   "engines": {
     "node": ">=22"
+  },
+  "overrides": {
+    "effect": "3.22.1"
+  },
+  "devDependencies": {
+    "effect": "3.22.1"
   }
 }

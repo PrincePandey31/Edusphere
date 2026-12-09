@@ -1,0 +1,245 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>EduSphere API reference</title><style>body{font:16px system-ui;margin:40px auto;max-width:1000px;padding:0 20px;color:#182b29;background:#f7faf9}h1,h2{color:#174f46}details{background:white;border:1px solid #d4e1df;border-radius:8px;margin:8px 0;padding:12px}summary{cursor:pointer;overflow-wrap:anywhere}code,pre{font:13px ui-monospace,monospace}pre{white-space:pre-wrap;background:#eef4f2;padding:12px}small{color:#526963}</style><h1>EduSphere API reference</h1><p>49 operations · OpenAPI 3.1 · Local Docker gateway <code>http://localhost:8085</code></p><p>Read-only reference. Import openapi.json into an OpenAPI viewer or use the Postman collection for requests. Examples are synthetic; replace IDs with authorized resource IDs. No credentials are stored here.</p>
+<h2>Health</h2>
+<details><summary><b>GET</b> <code>/health</code> — Health</summary><p>Service health or dependency readiness; no bearer token required.</p><p>Authentication: []</p><p>Responses: 200</p>
+</details>
+<details><summary><b>GET</b> <code>/ready</code> — Ready</summary><p>Service health or dependency readiness; no bearer token required.</p><p>Authentication: []</p><p>Responses: 200, 503</p>
+</details>
+<h2>Authentication</h2>
+<details><summary><b>POST</b> <code>/api/v1/auth/login</code> — Login</summary><p>Organization slug and active account; JWT expires in 15 minutes, refresh token in seven days. Shared auth limiter: 30 requests/15 min.</p><p>Authentication: []</p><p>Responses: 200, 400, 401, 429</p>
+<pre>{
+  &quot;organization&quot;: &quot;edusphere-demo&quot;,
+  &quot;email&quot;: &quot;learner@edusphere.test&quot;,
+  &quot;password&quot;: &quot;example-only-not-a-password&quot;
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/auth/register</code> — Register</summary><p>Creates learner only when registration organization is configured. Disabled in deployment.</p><p>Authentication: []</p><p>Responses: 201, 400, 403, 409, 429</p>
+<pre>{
+  &quot;organization&quot;: &quot;edusphere-demo&quot;,
+  &quot;email&quot;: &quot;learner@edusphere.test&quot;,
+  &quot;password&quot;: &quot;example-only-not-a-password&quot;,
+  &quot;name&quot;: &quot;Demo Learner&quot;
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/auth/refresh</code> — Refresh</summary><p>Rotate opaque refresh token; old token cannot be reused.</p><p>Authentication: []</p><p>Responses: 200, 400, 401, 429</p>
+<pre>{
+  &quot;refreshToken&quot;: &quot;0000000000000000000000000000000000000000000000000000000000000000&quot;
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/auth/me</code> — Current user</summary><p>Authenticated active user; tenant and role from session.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 401</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/auth/logout</code> — Logout</summary><p>Revoke current session.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 204, 401</p>
+</details>
+<h2>Courses</h2>
+<details><summary><b>GET</b> <code>/api/v1/courses</code> — Catalog</summary><p>Published courses in authenticated organization.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses</code> — Create course</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;title&quot;: &quot;Python fundamentals&quot;,
+  &quot;slug&quot;: &quot;python-demo&quot;,
+  &quot;description&quot;: &quot;Synthetic course&quot;
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/topics</code> — Create topic</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;title&quot;: &quot;Getting started&quot;,
+  &quot;position&quot;: 1
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/topics/{topicId}/lessons</code> — Create lesson</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;title&quot;: &quot;Variables&quot;,
+  &quot;position&quot;: 1,
+  &quot;content&quot;: &quot;Python variables refer to values.&quot;,
+  &quot;required&quot;: true
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/courses/manage</code> — Manage courses</summary><p>Staff only; owners scoped, assessor sees published courses.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/courses/{courseId}/manage</code> — Manage course</summary><p>Staff only; ownership/tenant checks; hierarchy and assessment IDs.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/publish</code> — Publish course</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations. Validates course hierarchy.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/lessons/{lessonId}/prerequisites</code> — Add prerequisite</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations. Reject cycles and invalid prerequisites.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;prerequisiteId&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;
+}</pre>
+</details>
+<h2>Learning</h2>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/enroll</code> — Enroll</summary><p>Learner; published free course. Existing enrollment reused; paid courses require sandbox checkout.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments</code> — Enrollments</summary><p>Learner; own enrollments.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/progress</code> — Progress</summary><p>LEARNER; own enrollment in same organization; course must be published. Server computes progress and unlock status.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/lessons/{lessonId}</code> — Lesson</summary><p>LEARNER; own enrollment in same organization; course must be published. Only unlocked content.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/lessons/{lessonId}/complete</code> — Complete lesson</summary><p>LEARNER; own enrollment in same organization; course must be published. Checks prerequisites; repeat completion does not add duplicate progress.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{}</pre>
+</details>
+<h2>Assessments</h2>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/assessments</code> — Create assessment</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;maxAttempts&quot;: 3,
+  &quot;passPercent&quot;: 70,
+  &quot;questions&quot;: [
+    {
+      &quot;prompt&quot;: &quot;Which is a Python keyword?&quot;,
+      &quot;options&quot;: {
+        &quot;A&quot;: &quot;def&quot;,
+        &quot;B&quot;: &quot;define&quot;
+      },
+      &quot;correctKey&quot;: &quot;A&quot;,
+      &quot;points&quot;: 10
+    }
+  ],
+  &quot;title&quot;: &quot;Python quiz&quot;
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/assessments/{assessmentId}/versions</code> — Add assessment version</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;maxAttempts&quot;: 3,
+  &quot;passPercent&quot;: 70,
+  &quot;questions&quot;: [
+    {
+      &quot;prompt&quot;: &quot;Which is a Python keyword?&quot;,
+      &quot;options&quot;: {
+        &quot;A&quot;: &quot;def&quot;,
+        &quot;B&quot;: &quot;define&quot;
+      },
+      &quot;correctKey&quot;: &quot;A&quot;,
+      &quot;points&quot;: 10
+    }
+  ]
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/assignments</code> — Create assignment</summary><p>ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 201, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;title&quot;: &quot;Variables exercise&quot;,
+  &quot;instructions&quot;: &quot;Explain variables.&quot;,
+  &quot;criteria&quot;: [
+    {
+      &quot;label&quot;: &quot;Correctness&quot;,
+      &quot;maxPoints&quot;: 10
+    }
+  ]
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/courses/{courseId}/assignments/{assignmentId}/submissions</code> — Submissions</summary><p>ADMIN, ASSESSOR or owning INSTRUCTOR in same organization.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade</code> — Grade submission</summary><p>ADMIN, ASSESSOR or owning INSTRUCTOR in same organization. Grade once; all rubric criteria required.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;scores&quot;: [
+    {
+      &quot;criterionId&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,
+      &quot;points&quot;: 10
+    }
+  ],
+  &quot;feedback&quot;: &quot;Correct explanation.&quot;
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/assessments</code> — Eligible assessments</summary><p>LEARNER; own enrollment in same organization; course must be published. Includes eligibility and assignment state.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/attempts</code> — Attempt history</summary><p>LEARNER; own enrollment in same organization; course must be published.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/assessments/{assessmentId}/attempts</code> — Start attempt</summary><p>LEARNER; own enrollment in same organization; course must be published. Complete required lessons; respect deadline and attempts. Reuse same requestKey for retry.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;requestKey&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/attempts/{attemptId}</code> — Read attempt</summary><p>LEARNER; own enrollment in same organization; course must be published. Questions exclude answer key.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/attempts/{attemptId}/submit</code> — Submit attempt</summary><p>LEARNER; own enrollment in same organization; course must be published. Identical submitted answers replay safely; conflicting changes rejected.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;answers&quot;: {
+    &quot;00000000-0000-4000-8000-000000000001&quot;: &quot;A&quot;
+  }
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/assignments/{assignmentId}/submit</code> — Submit assignment</summary><p>LEARNER; own enrollment in same organization; course must be published. Identical text replay; different text conflicts.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;content&quot;: &quot;A variable refers to a value.&quot;
+}</pre>
+</details>
+<h2>Certificates</h2>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/certificate</code> — Issue certificate</summary><p>LEARNER; own enrollment in same organization; course must be published. Requires course completion and passing assessments. Reuses existing certificate.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/certificate</code> — Get certificate</summary><p>LEARNER; own enrollment in same organization; course must be published. Existing certificate only.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+</details>
+<h2>Analytics</h2>
+<details><summary><b>GET</b> <code>/api/v1/courses/{courseId}/analytics</code> — Cohort analytics</summary><p>ADMIN or owning AUTHOR/INSTRUCTOR; cohort limit 1000; internal analytics failures return 503.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 503, 409</p>
+</details>
+<h2>AI</h2>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/assistant</code> — Ask assistant</summary><p>LEARNER; own enrollment in same organization; course must be published. Unlocked lessons only. Grounded extractive answer or no evidence. 12 requests/min; AI_ENABLED flag.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 429, 503</p>
+<pre>{
+  &quot;question&quot;: &quot;What is a Python variable?&quot;
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/assistant/feedback</code> — Assistant feedback</summary><p>LEARNER; own enrollment in same organization; course must be published. Update feedback only for own assistant request.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409</p>
+<pre>{
+  &quot;requestId&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,
+  &quot;helpful&quot;: true
+}</pre>
+</details>
+<h2>Agent</h2>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/agent/runs</code> — List study plans</summary><p>LEARNER; own enrollment in same organization; course must be published. Study agent rate limit 40/min. Latest 20 own runs.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 429</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/agent/runs</code> — Create study plan</summary><p>LEARNER; own enrollment in same organization; course must be published. Study agent rate limit 40/min. Same requestKey and minutes replay same run; conflict on changed minutes.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429, 503</p>
+<pre>{
+  &quot;requestKey&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,
+  &quot;minutes&quot;: 30
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/agent/runs/{runId}/advance</code> — Advance study plan</summary><p>LEARNER; own enrollment in same organization; course must be published. Study agent rate limit 40/min. Read-only tools produce proposal; repeated advance returns existing state.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429, 503</p>
+<pre>{}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/agent/runs/{runId}/decision</code> — Decide study plan</summary><p>LEARNER; own enrollment in same organization; course must be published. Study agent rate limit 40/min. Explicit approval or rejection; recheck proposal on approval, mark stale on change. No grades or unlock changes.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429, 503</p>
+<pre>{
+  &quot;approve&quot;: true
+}</pre>
+</details>
+<h2>Integrations</h2>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/payment-policy</code> — Set payment policy</summary><p>Integration limiter: 60/min. ADMIN or course owner with AUTHOR/INSTRUCTOR role; draft required for content mutations. Sandbox flag required.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429, 503</p>
+<pre>{
+  &quot;amountPaise&quot;: 49900
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/courses/{courseId}/payment-policy</code> — Payment policy</summary><p>Integration limiter: 60/min.  Published or authorized owned course; 0 means free.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/courses/{courseId}/checkout</code> — Checkout</summary><p>Integration limiter: 60/min.  Learner; published paid course; UUID requestKey for retry. Sandbox only.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429, 503</p>
+<pre>{
+  &quot;requestKey&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/integrations/sandbox/payment-webhook</code> — Payment webhook</summary><p>Integration limiter: 60/min.  Sandbox only; HMAC-SHA256 hex over eventId.checkoutId.amountPaise.currency.status.timestamp; timestamp within 300 seconds. Identical paid event replay does not enroll twice.</p><p>Authentication: [{&#x27;sandboxSignature&#x27;: []}]</p><p>Responses: 200, 400, 401, 404, 409, 429, 503</p>
+<pre>{
+  &quot;eventId&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,
+  &quot;checkoutId&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,
+  &quot;amountPaise&quot;: 49900,
+  &quot;currency&quot;: &quot;INR&quot;,
+  &quot;status&quot;: &quot;paid&quot;,
+  &quot;timestamp&quot;: 1800000000
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/notifications</code> — Notifications</summary><p>Integration limiter: 60/min. LEARNER; own enrollment in same organization; course must be published. Simulated email delivery.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429</p>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/enrollments/{enrollmentId}/lessons/{lessonId}/video</code> — Video metadata</summary><p>Integration limiter: 60/min. LEARNER; own enrollment in same organization; course must be published. Mock metadata only; no hosted video.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429</p>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/calendar</code> — Calendar</summary><p>Integration limiter: 60/min. LEARNER; own enrollment in same organization; course must be published. Future date within 365 days; returns ICS.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429</p>
+<pre>{
+  &quot;start&quot;: &quot;2027-01-01T10:00:00Z&quot;,
+  &quot;minutes&quot;: 30
+}</pre>
+</details>
+<details><summary><b>POST</b> <code>/api/v1/enrollments/{enrollmentId}/assignments/{assignmentId}/attachment</code> — Upload attachment</summary><p>Integration limiter: 60/min. LEARNER; own enrollment in same organization; course must be published. Active submitted assignment; PDF/TXT up to 512 KiB; identical content replay, different conflicts.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429</p>
+<pre>{
+  &quot;filename&quot;: &quot;answer.txt&quot;,
+  &quot;mime&quot;: &quot;text/plain&quot;,
+  &quot;base64&quot;: &quot;SGVsbG8=&quot;
+}</pre>
+</details>
+<details><summary><b>GET</b> <code>/api/v1/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/attachment</code> — Download attachment</summary><p>Integration limiter: 60/min.  Authorized grader or owner of submission; binary response.</p><p>Authentication: [{&#x27;bearer&#x27;: []}]</p><p>Responses: 200, 400, 401, 403, 404, 409, 429</p>
+</details>
+</html>
