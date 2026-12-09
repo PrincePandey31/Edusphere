@@ -1,9 +1,11 @@
 import { createApp } from "./app.js";
+import { createAuthRouter } from "./modules/auth/routes.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/database.js";
 import { redis } from "./config/redis.js";
 
 const app = createApp({
+  apiRouter: createAuthRouter(prisma, process.env.JWT_ACCESS_SECRET ?? "", process.env.OPEN_REGISTRATION_ORG ?? ""),
   origin: env.FRONTEND_URL,
   databaseCheck: () => prisma.$queryRaw`SELECT 1`,
   redisCheck: () => redis.ping()

@@ -8,6 +8,7 @@ import type { Request, Response, NextFunction } from "express";
 type DependencyCheck = () => Promise<unknown>;
 
 interface AppOptions {
+  apiRouter?: import("express").Router;
   origin: string;
   databaseCheck: DependencyCheck;
   redisCheck: DependencyCheck;
@@ -71,6 +72,8 @@ export function createApp(options: AppOptions) {
       version: "1.0"
     });
   });
+
+  if (options.apiRouter) app.use("/api/v1", options.apiRouter);
 
   app.use((_req, res) => {
     res.status(404).json({
