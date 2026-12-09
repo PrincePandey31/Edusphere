@@ -3,96 +3,96 @@
         "check":  "backend build",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  8.57
+        "seconds":  4.9
     },
     {
         "check":  "backend default tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  17.25
+        "seconds":  8.84
     },
     {
         "check":  "frontend typecheck",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  12.94
+        "seconds":  8.51
     },
     {
         "check":  "frontend unit tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  17.53
+        "seconds":  6.3
     },
     {
         "check":  "frontend production build",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  34.65
+        "seconds":  11.86
     },
     {
         "check":  "Python tests and golden evaluation",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  7.83
+        "seconds":  3.09
     },
     {
         "check":  "Phase 3 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  23.18
+        "seconds":  10.97
     },
     {
         "check":  "Phase 4 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  34.34
+        "seconds":  12.86
     },
     {
         "check":  "Phase 5 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  27.38
+        "seconds":  12.72
     },
     {
         "check":  "Phase 6 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  34.17
+        "seconds":  15.68
     },
     {
         "check":  "Phase 7 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  23.9
+        "seconds":  11.76
     },
     {
         "check":  "Phase 8 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  24.61
+        "seconds":  11.6
     },
     {
         "check":  "Phase 9 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  28.48
+        "seconds":  11.83
     },
     {
         "check":  "Phase 10 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  25.32
+        "seconds":  11.53
     },
     {
         "check":  "Phase 11 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  20.8
+        "seconds":  11.58
     },
     {
         "check":  "Phase 12 isolated integration tests",
         "status":  "PASS",
         "exitCode":  0,
-        "seconds":  24.47
+        "seconds":  12.76
     }
 ]

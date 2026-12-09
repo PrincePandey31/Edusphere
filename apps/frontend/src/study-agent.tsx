@@ -1,0 +1,16 @@
+"use client";
+import { useState, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Call } from "./workspace";
+type Run={id:string;minutes:number;state:string;proposal:null|{steps:{lessonId:string;title:string;minutes:number}[];progress:{percent:number}};approvedBy:string|null};
+export function StudyAgent({call,base}:{call:Call;base:string}){
+ const path=`${base}/agent/runs`;
+ const cache=useQueryClient();
+ const query=useQuery({queryKey:[path],queryFn:()=>call<Run[]>(path),retry:false});
+ const [minutes,setMinutes]=useState(30),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const key=useRef<{id:string;minutes:number}|null>(null);
+ const lock=useRef(false);
+ async function perform(action:()=>Promise<unknown>){if(lock.current)return;lock.current=true;setBusy(true);setError("");try{await action();}catch(e){setError(e instanceof Error?e.message:"Study plan unavailable");}finally{await cache.invalidateQueries({queryKey:[path]});lock.current=false;setBusy(false);}}
+ async function create(){await perform(async()=>{if(!key.current||key.current.minutes!==minutes)key.current={id:crypto.randomUUID(),minutes};const run=await call<Run>(path,{requestKey:key.current.id,minutes});key.current=null;await call(`${path}/${run.id}/advance`,{});});}
+ return <section className="panel stack"><p className="eyebrow">Learning plan agent</p><h2>Plan your next study session</h2><p className="muted">A rule-based planner uses your real progress and unlocked lessons. It cannot change grades or progress. A plan is saved as approved only after you approve it.</p><form className="stack" onSubmit={e=>{e.preventDefault();void create();}}><label>Available study time (minutes)<input type="number" min={10} max={120} step={1} value={minutes} onChange={e=>setMinutes(Number(e.target.value))} required disabled={busy}/></label><button type="submit" disabled={busy}>Generate study plan</button></form>{busy&&<p role="status">Updating study plan…</p>}{error&&<p role="alert" className="error">{error}</p>}{query.isPending&&<p role="status">Loading plans…</p>}{query.error&&<p role="alert">Could not load study plans. <button onClick={()=>query.refetch()}>Retry</button></p>}{query.data?.map(run=><article className="panel stack" key={run.id}><h3>{run.minutes}-minute plan</h3><p>{run.state.replaceAll("_"," ")}</p>{run.proposal&&<><p>Progress at proposal: {run.proposal.progress.percent}%</p><ol>{run.proposal.steps.map(s=><li key={s.lessonId}>{s.title} — {s.minutes} minutes</li>)}</ol></>}{run.state==="CREATED"&&<button disabled={busy} onClick={()=>perform(()=>call(`${path}/${run.id}/advance`,{}))}>Resume planning</button>}{run.state==="AWAITING_APPROVAL"&&<div className="row"><button disabled={busy} onClick={()=>perform(()=>call(`${path}/${run.id}/decision`,{approve:true}))}>Approve and save</button><button className="secondary" disabled={busy} onClick={()=>perform(()=>call(`${path}/${run.id}/decision`,{approve:false}))}>Reject</button></div>}{run.state==="STALE"&&<p>Progress changed. Generate a fresh plan.</p>}{run.state==="NO_WORK"&&<p>No available unfinished lessons. Check assessments or ask your instructor.</p>}</article>)}</section>;
+}
