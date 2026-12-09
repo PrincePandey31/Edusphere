@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 app = FastAPI(
     title="EduSphere Learning Analytics",
@@ -17,3 +19,13 @@ def health():
 @app.get("/ready")
 def ready():
     return {"status": "ready"}
+
+
+from .phase7 import router
+
+app.include_router(router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request, _error):
+    return JSONResponse(status_code=422, content={"detail": "Invalid request data"})
