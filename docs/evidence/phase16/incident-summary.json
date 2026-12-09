@@ -1,0 +1,48 @@
+﻿{
+    "utc":  "2026-12-09T18:38:53.2654944Z",
+    "backupRequested":  true,
+    "results":  [
+                    {
+                        "scenario":  "AI outage, containment and recovery",
+                        "startedUtc":  "2026-12-09T18:37:47.8111040Z",
+                        "endedUtc":  "2026-12-09T18:38:09.6472985Z",
+                        "status":  "PASS",
+                        "exitCode":  0
+                    },
+                    {
+                        "scenario":  "Video authorization and duplicate external events",
+                        "startedUtc":  "2026-12-09T18:38:09.6723143Z",
+                        "endedUtc":  "2026-12-09T18:38:22.8973163Z",
+                        "status":  "PASS",
+                        "exitCode":  0
+                    },
+                    {
+                        "scenario":  "Progress, grades, attempts and certificate integrity",
+                        "startedUtc":  "2026-12-09T18:38:22.8978727Z",
+                        "endedUtc":  "2026-12-09T18:38:39.4778064Z",
+                        "status":  "PASS",
+                        "exitCode":  0
+                    },
+                    {
+                        "scenario":  "Python provider incident and golden evaluations",
+                        "startedUtc":  "2026-12-09T18:38:39.4778064Z",
+                        "endedUtc":  "2026-12-09T18:38:43.6324645Z",
+                        "status":  "PASS",
+                        "exitCode":  0
+                    },
+                    {
+                        "scenario":  "API contract",
+                        "startedUtc":  "2026-12-09T18:38:43.6329905Z",
+                        "endedUtc":  "2026-12-09T18:38:43.7330796Z",
+                        "status":  "PASS",
+                        "exitCode":  0
+                    },
+                    {
+                        "scenario":  "Database dump and temporary restore",
+                        "startedUtc":  "2026-12-09T18:38:43.7350764Z",
+                        "endedUtc":  "2026-12-09T18:38:53.2549697Z",
+                        "status":  "PASS",
+                        "exitCode":  0
+                    }
+                ]
+}

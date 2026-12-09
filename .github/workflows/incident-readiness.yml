@@ -1,0 +1,50 @@
+name: Incident readiness
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  incident:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://edusphere:edusphere_dev_password@127.0.0.1:5442/edusphere_db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and generate
+        run: |
+          npm ci
+          npm run db:generate -w apps/backend
+          python -m pip install -r services/learning-analytics/requirements.lock.txt
+      - name: Start disposable integration dependencies
+        run: docker compose -f infra/compose.yml up -d --wait
+      - name: Isolated incident test
+        shell: bash
+        run: bash scripts/phase16/ci-incident.sh 2>&1 | tee incident-tests.txt
+      - name: Python recovery and evaluation tests
+        working-directory: services/learning-analytics
+        shell: bash
+        run: python -m pytest tests/test_phase16_incident.py tests/test_phase12_eval.py -v 2>&1 | tee python-incident-tests.txt
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: incident-results
+          path: |
+            incident-tests.txt
+            services/learning-analytics/python-incident-tests.txt
+          if-no-files-found: ignore
+      - name: Clean disposable CI infrastructure
+        if: always()
+        run: docker compose -f infra/compose.yml down -v
