@@ -29,3 +29,6 @@ app.include_router(router)
 @app.exception_handler(RequestValidationError)
 async def invalid_request(_request, _error):
     return JSONResponse(status_code=422, content={"detail": "Invalid request data"})
+
+from .phase9 import router as ai_router
+app.include_router(ai_router)

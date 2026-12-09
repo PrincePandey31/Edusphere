@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { loginSchema } from "./api";
 export function ErrorText({ error }: { error: unknown }) { return error ? <p role="alert" className="error">{error instanceof Error ? error.message : "Something went wrong."}</p> : null; }

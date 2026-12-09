@@ -120,6 +120,7 @@ model Topic {
 }
 
 model Lesson {
+  aiChunks AiChunk[]
   id        String @id @default(uuid())
   courseId  String
   topicId   String
@@ -327,4 +328,32 @@ model AuthSession {
 
   @@index([userId, revokedAt])
   @@map("auth_sessions")
+}
+
+model AiChunk {
+  id String @id
+  organizationId String
+  courseId String
+  lessonId String
+  version String
+  embedding Unsupported("vector(128)")
+  updatedAt DateTime @default(now())
+  lesson Lesson @relation(fields: [courseId, lessonId], references: [courseId, id], onDelete: Cascade)
+  @@index([organizationId, courseId, lessonId])
+  @@map("ai_chunks")
+}
+
+model AiRequest {
+  id String @id
+  organizationId String
+  userId String
+  enrollmentId String
+  provider String
+  promptVersion String
+  outcome String
+  latencyMs Int
+  feedback Boolean?
+  createdAt DateTime @default(now())
+  @@index([organizationId, userId, createdAt])
+  @@map("ai_requests")
 }
